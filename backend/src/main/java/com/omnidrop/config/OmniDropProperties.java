@@ -81,6 +81,7 @@ public class OmniDropProperties {
     public static class TransferProperties {
         private int chunkSizeBytes = 65536; // 64 KB
         private int socketTimeoutMs = 15000;
+        private boolean requireConsent = false;
 
         public int getChunkSizeBytes() {
             return chunkSizeBytes;
@@ -96,6 +97,14 @@ public class OmniDropProperties {
 
         public void setSocketTimeoutMs(int socketTimeoutMs) {
             this.socketTimeoutMs = socketTimeoutMs;
+        }
+
+        public boolean isRequireConsent() {
+            return requireConsent;
+        }
+
+        public void setRequireConsent(boolean requireConsent) {
+            this.requireConsent = requireConsent;
         }
     }
 

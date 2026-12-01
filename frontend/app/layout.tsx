@@ -23,9 +23,11 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-slate-50 text-slate-900 pb-20 md:pb-8">
         <Navbar isWsConnected={isConnected} />
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          {children}
-        </main>
+        <div className="md:pl-64">
+          <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+            {children}
+          </main>
+        </div>
         <MobileNav />
         <IncomingTransferModal />
       </body>

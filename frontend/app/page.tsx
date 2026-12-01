@@ -7,6 +7,7 @@ import { api } from "@/services/api";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { PeerCard } from "@/components/PeerCard";
 import { TransferProgressCard } from "@/components/TransferProgressCard";
+import { LanQrCard } from "@/components/LanQrCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +100,7 @@ export default function DashboardPage() {
                 api.triggerDiscovery();
                 fetchInitialData();
               }}
-              className="border-indigo-400/40 text-white hover:bg-indigo-800"
+              className="bg-transparent border-indigo-400/40 text-white hover:bg-indigo-800 hover:text-white"
               title="Broadcast UDP Ping"
             >
               <Radio className="h-4 w-4" />
@@ -158,6 +159,9 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Mobile & Tablet LAN QR Share Card */}
+      <LanQrCard ipAddresses={health?.ipAddresses || []} httpPort={health?.httpPort} />
 
       {/* Discovered Nearby Devices Section */}
       <div className="space-y-4">

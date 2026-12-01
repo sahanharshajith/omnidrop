@@ -61,9 +61,11 @@ export interface NodeHealth {
   status: string;
   nodeName: string;
   nodeId: string;
+  httpPort?: number;
   tcpPort: number;
   udpPort: number;
   ipAddresses: string[];
+  lanUrls?: string[];
   discoveryRunning?: boolean;
   discoveryError?: string | null;
   timestamp: number;
@@ -91,4 +93,28 @@ export interface DistributionProgress {
     state: TransferState;
     errorMessage?: string;
   }[];
+}
+
+export interface NodeSettings {
+  nodeName: string;
+  nodeId: string;
+  downloadsDir: string;
+  checkpointsDir: string;
+  chunkSizeBytes: number;
+  requireConsent?: boolean;
+  tcpPort: number;
+  udpPort: number;
+}
+
+export interface TransferHistoryRecord {
+  transferId: string;
+  role: 'SENDER' | 'RECEIVER' | string;
+  fileName: string;
+  totalBytes: number;
+  bytesTransferred: number;
+  peerName?: string;
+  peerIp?: string;
+  state: TransferState;
+  errorMessage?: string;
+  timestamp: number;
 }

@@ -1,4 +1,4 @@
-import { NodeHealth, PeerDevice, Checkpoint, DistributionProgress } from "@/types";
+import { NodeHealth, PeerDevice, Checkpoint, DistributionProgress, NodeSettings, TransferHistoryRecord } from "@/types";
 
 // MEMBER 3: types for the received-files screen
 export interface ReceivedFile {
@@ -116,5 +116,54 @@ export const api = {
     const res = await fetch(`${getBaseUrl()}/api/v1/files/storage-info`);
     if (!res.ok) throw new Error("Failed to load storage info");
     return res.json();
+  },
+
+  async getSettings(): Promise<NodeSettings> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/settings`);
+    if (!res.ok) throw new Error("Failed to load settings");
+    return res.json();
+  },
+
+  async updateSettings(payload: {
+    nodeName: string;
+    downloadsDir: string;
+    chunkSizeBytes: number;
+    requireConsent?: boolean;
+  }): Promise<NodeSettings> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/settings`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to update settings");
+    return data;
+  },
+
+  async respondToTransferConsent(
+    transferId: string,
+    accepted: boolean
+  ): Promise<{ transferId: string; accepted: boolean }> {
+    const res = await fetch(
+      `${getBaseUrl()}/api/v1/transfer/consent/${encodeURIComponent(transferId)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accepted }),
+      }
+    );
+    if (!res.ok) throw new Error("Failed to submit transfer consent decision");
+    return res.json();
+  },
+
+  async getTransferHistory(): Promise<TransferHistoryRecord[]> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/history`);
+    if (!res.ok) throw new Error("Failed to load transfer history");
+    return res.json();
+  },
+
+  async clearTransferHistory(): Promise<void> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/history`, { method: "DELETE" });
+    if (!res.ok) throw new Error("Failed to clear transfer history");
   },
 };

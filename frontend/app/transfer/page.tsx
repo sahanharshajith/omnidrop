@@ -6,11 +6,11 @@ import { PeerDevice, TransferProgress } from "@/types";
 import { api } from "@/services/api";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { TransferProgressCard } from "@/components/TransferProgressCard";
+import { FileQueuePicker } from "@/components/FileQueuePicker";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatBytes } from "@/lib/utils";
-import { Send, Upload, File as FileIcon, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { Send, File as FileIcon, CheckCircle2, AlertCircle, Info } from "lucide-react";
 
 function TransferContent() {
   const searchParams = useSearchParams();
@@ -20,8 +20,9 @@ function TransferContent() {
 
   const [peers, setPeers] = useState<PeerDevice[]>([]);
   const [selectedPeerIp, setSelectedPeerIp] = useState(preselectedIp);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [queuedFiles, setQueuedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [queueStatus, setQueueStatus] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recentTransfers, setRecentTransfers] = useState<TransferProgress[]>([]);
@@ -53,9 +54,23 @@ function TransferContent() {
     }
   }, [lastMessage]);
 
+  const handleAddFiles = (incoming: File[]) => {
+    setQueuedFiles((prev) => {
+      const existingKeys = new Set(prev.map((f) => `${f.name}:${f.size}:${f.lastModified}`));
+      const uniqueNew = incoming.filter(
+        (f) => !existingKeys.has(`${f.name}:${f.size}:${f.lastModified}`)
+      );
+      return [...prev, ...uniqueNew];
+    });
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setQueuedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSend = async () => {
-    if (!selectedFile) {
-      setErrorMessage("Please select a file to transfer.");
+    if (queuedFiles.length === 0) {
+      setErrorMessage("Please select at least one file to transfer.");
       return;
     }
     if (!selectedPeerIp) {
@@ -67,19 +82,39 @@ function TransferContent() {
     setStatusMessage(null);
     setIsSubmitting(true);
 
-    try {
-      const targetPeer = peers.find((p) => p.ipAddress === selectedPeerIp);
-      const targetPort = targetPeer ? targetPeer.tcpPort : parseInt(preselectedPort, 10);
-      const targetName = targetPeer ? targetPeer.deviceName : preselectedName || selectedPeerIp;
+    const targetPeer = peers.find((p) => p.ipAddress === selectedPeerIp);
+    const targetPort = targetPeer ? targetPeer.tcpPort : parseInt(preselectedPort, 10);
+    const targetName = targetPeer ? targetPeer.deviceName : preselectedName || selectedPeerIp;
 
-      await api.sendFile(selectedFile, selectedPeerIp, targetPort, targetName);
-      setStatusMessage(`File '${selectedFile.name}' dispatched to TCP stream!`);
-      setSelectedFile(null);
-    } catch (e: any) {
-      setErrorMessage(e.message || "Failed to start transfer");
-    } finally {
-      setIsSubmitting(false);
+    let dispatched = 0;
+    const failedNames: string[] = [];
+
+    for (let i = 0; i < queuedFiles.length; i++) {
+      const file = queuedFiles[i];
+      setQueueStatus(`Dispatching ${i + 1} of ${queuedFiles.length}: ${file.name}`);
+      try {
+        await api.sendFile(file, selectedPeerIp, targetPort, targetName);
+        dispatched++;
+      } catch {
+        failedNames.push(file.name);
+      }
     }
+
+    setQueueStatus(null);
+    if (dispatched > 0) {
+      setStatusMessage(
+        dispatched === 1
+          ? `File '${queuedFiles[0].name}' dispatched to TCP stream!`
+          : `${dispatched} files dispatched to TCP stream!`
+      );
+    }
+    if (failedNames.length > 0) {
+      setErrorMessage(`Failed to dispatch: ${failedNames.join(", ")}`);
+    } else {
+      setQueuedFiles([]);
+    }
+
+    setIsSubmitting(false);
   };
 
   return (
@@ -143,28 +178,14 @@ function TransferContent() {
               )}
             </div>
 
-            {/* File Dropzone */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">Select File</label>
-              <div className="relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 p-6 hover:border-indigo-500 transition-colors bg-slate-50/50">
-                <input
-                  type="file"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      setSelectedFile(e.target.files[0]);
-                    }
-                  }}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                />
-                <Upload className="h-8 w-8 text-slate-400 mb-2" />
-                <span className="text-xs font-semibold text-slate-700">
-                  {selectedFile ? selectedFile.name : "Click or drag file here"}
-                </span>
-                <span className="text-[11px] text-slate-400 mt-1">
-                  {selectedFile ? `${formatBytes(selectedFile.size)}` : "Any file type supported without internet"}
-                </span>
-              </div>
-            </div>
+            {/* Multi-File Queue Picker */}
+            <FileQueuePicker
+              files={queuedFiles}
+              onAddFiles={handleAddFiles}
+              onRemoveFile={handleRemoveFile}
+              onClearAll={() => setQueuedFiles([])}
+              disabled={isSubmitting}
+            />
 
             {errorMessage && (
               <div className="flex items-center space-x-2 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
@@ -182,11 +203,15 @@ function TransferContent() {
 
             <Button
               onClick={handleSend}
-              disabled={isSubmitting || !selectedFile || !selectedPeerIp}
+              disabled={isSubmitting || queuedFiles.length === 0 || !selectedPeerIp}
               className="w-full font-semibold"
             >
               <Send className="mr-2 h-4 w-4" />
-              {isSubmitting ? "Connecting to Socket..." : "Transmit via TCP"}
+              {queueStatus
+                ? queueStatus
+                : queuedFiles.length > 1
+                ? `Transmit ${queuedFiles.length} Files via TCP`
+                : "Transmit via TCP"}
             </Button>
           </CardContent>
         </Card>

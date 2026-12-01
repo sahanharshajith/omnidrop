@@ -15,11 +15,11 @@
 Transferring files between devices is difficult or impossible when internet connectivity is unavailable. Mainstream cloud-based file-sharing platforms (Google Drive, Dropbox, WeTransfer) strictly rely on active WAN access. Furthermore, transferring files to multiple devices individually through ad-hoc point-to-point transfers is time-consuming and inefficient.
 
 **OmniDrop** provides a resilient, high-performance offline file-sharing system enabling devices on the same local network (Wi-Fi or mobile hotspot) to:
-1. **Discover each other automatically** using UDP broadcast sockets.
-2. **Transfer files reliably point-to-point** using structured, framed TCP streams.
+1. **Discover each other automatically** using UDP broadcast sockets (`:8888`) and share LAN access via a **scannable QR code**.
+2. **Transfer single or multi-file queues reliably** using structured, framed TCP streams (`:9090`) with optional **interactive Accept / Decline consent**.
 3. **Distribute files simultaneously to multiple receivers** using concurrent TCP connection pools.
-4. **Resume interrupted transfers** using byte-level checkpoints and verify file integrity via SHA-256.
-5. **Monitor operations in real time** through a responsive, mobile-first web interface driven by Java WebSockets.
+4. **Resume interrupted transfers** using byte-level checkpoints (`FileChannel`) and verify file integrity via SHA-256.
+5. **Monitor, configure, and audit operations in real time** through a responsive Next.js UI (`/history`, `/settings`) driven by Java WebSockets (`/ws/transfers`).
 
 ---
 
@@ -139,10 +139,10 @@ npm run dev
 
 #### 3. Run the Test Suites
 ```bash
-# Backend — JUnit 5 + Mockito (includes WebSocket handler tests)
+# Backend — 112 JUnit 5 + Mockito tests
 cd backend
 mvn test
-# Frontend — Vitest + Testing Library (WebSocket singleton, React hook, UI card)
+# Frontend — 14 Vitest + Testing Library suites (63 tests)
 cd frontend
 npm test
 # Optional: frontend coverage report (generated in frontend/coverage/)

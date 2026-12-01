@@ -8,6 +8,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -41,6 +42,7 @@ public class TcpFileReceiverService {
     private final OmniDropProperties properties;
     private final WebSocketNotificationService notificationService;
     private final TransferRecoveryManager recoveryManager;
+    private final TransferConsentService consentService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private ServerSocket serverSocket;
@@ -50,9 +52,18 @@ public class TcpFileReceiverService {
     public TcpFileReceiverService(OmniDropProperties properties,
                                   WebSocketNotificationService notificationService,
                                   TransferRecoveryManager recoveryManager) {
+        this(properties, notificationService, recoveryManager, null);
+    }
+
+    @Autowired
+    public TcpFileReceiverService(OmniDropProperties properties,
+                                  WebSocketNotificationService notificationService,
+                                  TransferRecoveryManager recoveryManager,
+                                  TransferConsentService consentService) {
         this.properties = properties;
         this.notificationService = notificationService;
         this.recoveryManager = recoveryManager;
+        this.consentService = consentService;
     }
 
     /**
@@ -117,7 +128,7 @@ public class TcpFileReceiverService {
                         clientSocket.getInetAddress().getHostAddress(), clientSocket.getPort());
 
                 ReceiverConnectionHandler handler = new ReceiverConnectionHandler(
-                        clientSocket, properties, notificationService, recoveryManager, objectMapper);
+                        clientSocket, properties, notificationService, recoveryManager, objectMapper, consentService);
                 connectionWorkerPool.submit(handler);
 
             } catch (IOException e) {
