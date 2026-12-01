@@ -1,4 +1,4 @@
-import { NodeHealth, PeerDevice, Checkpoint, DistributionProgress, NodeSettings } from "@/types";
+import { NodeHealth, PeerDevice, Checkpoint, DistributionProgress, NodeSettings, TransferHistoryRecord } from "@/types";
 
 // MEMBER 3: types for the received-files screen
 export interface ReceivedFile {
@@ -154,5 +154,16 @@ export const api = {
     );
     if (!res.ok) throw new Error("Failed to submit transfer consent decision");
     return res.json();
+  },
+
+  async getTransferHistory(): Promise<TransferHistoryRecord[]> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/history`);
+    if (!res.ok) throw new Error("Failed to load transfer history");
+    return res.json();
+  },
+
+  async clearTransferHistory(): Promise<void> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/history`, { method: "DELETE" });
+    if (!res.ok) throw new Error("Failed to clear transfer history");
   },
 };

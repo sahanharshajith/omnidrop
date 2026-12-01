@@ -19,5 +19,6 @@ public class StaticUiConfig implements WebMvcConfigurer {
         registry.addViewController("/received").setViewName("forward:/received.html");
         registry.addViewController("/recovery").setViewName("forward:/recovery.html");
         registry.addViewController("/settings").setViewName("forward:/settings.html");
+        registry.addViewController("/history").setViewName("forward:/history.html");
     }
 }

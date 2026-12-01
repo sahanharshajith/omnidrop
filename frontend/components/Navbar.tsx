@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Radio, Send, Share2, RefreshCw, LayoutDashboard, Wifi, Download, Settings } from "lucide-react";
+import { Radio, Send, Share2, RefreshCw, LayoutDashboard, Wifi, Download, Settings, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface NavbarProps {
@@ -19,6 +19,7 @@ export function Navbar({ isWsConnected }: NavbarProps) {
     { href: "/received", label: "Received", icon: Download },
     { href: "/distribution", label: "1-to-Many", icon: Share2 },
     { href: "/recovery", label: "Recovery", icon: RefreshCw },
+    { href: "/history", label: "History", icon: History },
     { href: "/settings", label: "Settings", icon: Settings },
   ];
 

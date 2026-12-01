@@ -105,3 +105,16 @@ export interface NodeSettings {
   tcpPort: number;
   udpPort: number;
 }
+
+export interface TransferHistoryRecord {
+  transferId: string;
+  role: 'SENDER' | 'RECEIVER' | string;
+  fileName: string;
+  totalBytes: number;
+  bytesTransferred: number;
+  peerName?: string;
+  peerIp?: string;
+  state: TransferState;
+  errorMessage?: string;
+  timestamp: number;
+}
