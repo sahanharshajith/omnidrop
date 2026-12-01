@@ -62,5 +62,7 @@ tmp/
 *.tmp
 coverage/
 .nyc_output/
+dist/
+backend/src/main/resources/static/
 
 .history/

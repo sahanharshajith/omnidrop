@@ -157,6 +157,12 @@ class TransferRecoveryTest {
         assertEquals(sha, ChecksumUtils.calculateSha256(finished));
         assertFalse(part.exists());
         assertEquals(0, receiverRecovery.getInterruptedTransfers().size());
+
+        // Sender-side cleanup runs on the receiver worker thread right after receiving the final ACK.
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
+        while (!senderRecovery.getInterruptedTransfers().isEmpty() && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
         assertEquals(0, senderRecovery.getInterruptedTransfers().size());
     }
 
