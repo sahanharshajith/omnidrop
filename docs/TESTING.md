@@ -58,6 +58,14 @@ All under `backend/src/test/java/com/omnidrop/discovery/` (plus the controller t
   - **Event broadcast** — a serialized `WebSocketEvent` is sent to every open session, skipped for closed ones, and never delivered after `afterConnectionClosed` removes that session.
 - 10 tests, Mockito-based, no Spring context required.
 
+### 2.8 Additional Feature & Controller Tests
+- `HealthControllerTest`: Verifies `GET /api/v1/health` includes `httpPort` and `lanUrls`.
+- `SettingsControllerTest` (3 tests): Verifies `GET` / `PUT /api/v1/settings` validation, directory creation, and discovery re-broadcast.
+- `TransferConsentServiceTest` (2 tests): Verifies `POST /api/v1/transfer/consent/{transferId}` approval, `404` on unknown ID, and timeout rejection.
+- `TransferHistoryServiceTest`: Verifies `transfer-history.json` persistence, reload, newest-first ordering, and `GET`/`DELETE /api/v1/history`.
+
+*Total Backend Suite: **112 tests** passing across **23 test classes** (`mvn test`).*
+
 ---
 
 ## 3. Frontend Responsive & UI Testing
@@ -68,7 +76,7 @@ All under `backend/src/test/java/com/omnidrop/discovery/` (plus the controller t
 - **Form Validation**: File upload size limits, empty peer selection warnings, and invalid IP notifications.
 
 ### 3.2 Automated Frontend Tests (Vitest + Testing Library)
-Run with `cd frontend && npm test` (config in `frontend/vitest.config.mts`). Eight suites, 52 tests:
+Run with `cd frontend && npm test` (config in `frontend/vitest.config.mts`). 14 suites, 63 tests:
 
 - `__tests__/websocket.test.ts` (8) — the `transferWs` singleton: socket URL construction, idempotent `connect()`, `onEvent` delivery and unsubscribe, malformed-JSON safety, `sendCommand` gating on socket state, and reconnect backoff after close.
 - `__tests__/useWebSocket.test.tsx` (5) — the React hook bridging the singleton to component state: connect on mount, subscribe, `lastMessage` updates on event, `isConnected` reflects `transferWs.isOpen()`, unsubscribe on unmount.
@@ -77,6 +85,11 @@ Run with `cd frontend && npm test` (config in `frontend/vitest.config.mts`). Eig
 - `__tests__/usePeers.test.tsx` (7) — Member 1's peer list hook: initial REST load, **two back-to-back `DEVICE_DISCOVERED` events keep both peers**, upsert instead of duplicate, `DEVICE_LOST` removal, malformed events ignored, unsubscribe, `seenAt` merge.
 - `__tests__/peerStatus.test.ts` (8) — Online / Weak signal / Offline thresholds, clock-skew safety, age formatting, radar angles.
 - `__tests__/PeerStatusBadge.test.tsx` (3), `__tests__/DeviceDiscoveryCard.test.tsx` (3), `__tests__/RadarView.test.tsx` (5) — discovery UI rendering, accessible labels and selection by click/keyboard.
+- `__tests__/LanQrCard.test.tsx` (3) — QR SVG rendering, network adapter IP switcher, and clipboard copy.
+- `__tests__/SettingsPage.test.tsx` (1) — loading and saving runtime node settings.
+- `__tests__/FileQueuePicker.test.tsx` (2) — multi-file selection, per-file removal, and clearing queue.
+- `__tests__/IncomingTransferModal.test.tsx` (1) — `TRANSFER_OFFER` Accept/Decline consent flow.
+- `__tests__/HistoryPage.test.tsx` (1) — history rendering, role filtering, and clearing.
 
 `npm run test:coverage` produces a V8 coverage report (`coverage/`, git-ignored).
 ---

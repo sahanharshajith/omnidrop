@@ -58,7 +58,24 @@ Emitted when a peer has not broadcast a heartbeat within 12 seconds, or immediat
 }
 ```
 
-### 3.3 `TRANSFER_STARTED`
+### 3.3 `TRANSFER_OFFER`
+Emitted when `omnidrop.transfer.require-consent=true` and an incoming `FILE_OFFER` awaits user approval (`Accept` / `Decline` via `POST /api/v1/transfer/consent/{transferId}`).
+```json
+{
+  "type": "TRANSFER_OFFER",
+  "timestamp": 1731254419000,
+  "payload": {
+    "transferId": "xfer-77312",
+    "role": "RECEIVER",
+    "peerIp": "192.168.1.105",
+    "fileName": "lecture-recording.mp4",
+    "totalBytes": 52428800,
+    "state": "PENDING"
+  }
+}
+```
+
+### 3.4 `TRANSFER_STARTED`
 Emitted when a TCP file transfer session is accepted and begins streaming.
 ```json
 {
