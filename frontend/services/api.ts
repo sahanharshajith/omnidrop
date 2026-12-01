@@ -46,6 +46,15 @@ export const api = {
     return res.json();
   },
 
+  async resumeCheckpoint(transferId: string): Promise<{ status: string; role: string; transferId: string }> {
+    const res = await fetch(
+      `${getBaseUrl()}/api/v1/recovery/checkpoints/${encodeURIComponent(transferId)}/resume`,
+      { method: "POST" }
+    );
+    if (!res.ok) throw new Error("Resume failed");
+    return res.json();
+  },
+
   async sendFile(file: File, targetIp: string, targetPort: number, targetName: string) {
     const formData = new FormData();
     formData.append("file", file);
