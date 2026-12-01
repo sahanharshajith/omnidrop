@@ -100,7 +100,7 @@ export default function DashboardPage() {
                 api.triggerDiscovery();
                 fetchInitialData();
               }}
-              className="border-indigo-400/40 text-white hover:bg-indigo-800"
+              className="bg-transparent border-indigo-400/40 text-white hover:bg-indigo-800 hover:text-white"
               title="Broadcast UDP Ping"
             >
               <Radio className="h-4 w-4" />

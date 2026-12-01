@@ -18,6 +18,7 @@ export function LanQrCard({ ipAddresses, httpPort = 8080 }: LanQrCardProps) {
   );
 
   const [selectedIp, setSelectedIp] = useState<string>(availableIps[0]);
+  const [activePort, setActivePort] = useState<string>(String(httpPort));
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -26,10 +27,13 @@ export function LanQrCard({ ipAddresses, httpPort = 8080 }: LanQrCardProps) {
     }
   }, [availableIps, selectedIp]);
 
-  const activePort =
-    typeof window !== "undefined" && window.location.port
-      ? window.location.port
-      : String(httpPort);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.port) {
+      setActivePort(window.location.port);
+    } else {
+      setActivePort(String(httpPort));
+    }
+  }, [httpPort]);
 
   const shareUrl = `http://${selectedIp}:${activePort}`;
 

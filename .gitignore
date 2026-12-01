@@ -17,6 +17,7 @@ pnpm-debug.log*
 # Node / Frontend
 frontend/node_modules/
 frontend/.next/
+frontend/.next-dev/
 frontend/out/
 frontend/build/
 frontend/.turbo/
