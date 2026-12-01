@@ -50,6 +50,11 @@ export interface Checkpoint {
   expectedSha256: string;
   partFilePath: string;
   lastUpdatedTimestamp: number;
+  role?: "SENDER" | "RECEIVER" | string;
+  peerIp?: string;
+  peerTcpPort?: number;
+  peerName?: string;
+  sourceFilePath?: string;
 }
 
 export interface NodeHealth {

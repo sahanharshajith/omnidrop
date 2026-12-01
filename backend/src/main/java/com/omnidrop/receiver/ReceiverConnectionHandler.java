@@ -11,8 +11,8 @@ import com.omnidrop.protocol.FrameDecoder;
 import com.omnidrop.protocol.FrameEncoder;
 import com.omnidrop.protocol.FrameHeader;
 import com.omnidrop.protocol.FrameOpcode;
+import com.omnidrop.recovery.ResumeProtocolHandler;
 import com.omnidrop.recovery.TransferRecoveryManager;
-import com.omnidrop.utils.ChecksumUtils;
 import com.omnidrop.utils.PathSecurityUtils;
 import com.omnidrop.websocket.WebSocketNotificationService;
 import org.slf4j.Logger;
@@ -58,6 +58,9 @@ public class ReceiverConnectionHandler implements Runnable {
     @Override
     public void run() {
         TransferProgress progress = new TransferProgress();
+        FileMetadata metadata = null;
+        File partFile = null;
+        String peerIp = null;
 
         try (socket;
              BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
@@ -86,7 +89,20 @@ public class ReceiverConnectionHandler implements Runnable {
                 FrameEncoder.writeFrame(out, FrameOpcode.ERROR, 0, "Expected FILE_OFFER".getBytes(StandardCharsets.UTF_8));
                 return;
             }
-            FileMetadata metadata = objectMapper.readValue(offerBytes, FileMetadata.class);
+            metadata = objectMapper.readValue(offerBytes, FileMetadata.class);
+            peerIp = socket.getInetAddress().getHostAddress();
+
+            // Receiver reconnected and asked US to keep sending (we still have the source file).
+            if (offerHeader.opcode() == FrameOpcode.RESUME_REQ
+                    && ResumeProtocolHandler.shouldServe(recoveryManager, metadata.getTransferId())) {
+                try {
+                    ResumeProtocolHandler.serveOutgoingResume(
+                            in, out, recoveryManager, notificationService, properties, metadata);
+                } catch (Exception e) {
+                    log.error("Outgoing resume failed for {}: {}", metadata.getTransferId(), e.getMessage());
+                }
+                return;
+            }
 
             progress.setTransferId(metadata.getTransferId());
             progress.setRole("RECEIVER");
@@ -107,10 +123,21 @@ public class ReceiverConnectionHandler implements Runnable {
             // ---------------------------------------------------------------
             // 3. Decide where to save (safe path, never overwrite)
             // ---------------------------------------------------------------
-            File downloadsBase = new File(properties.getStorage().getDownloadsDir());
-            Path safePath = PathSecurityUtils.resolveUniqueDestinationPath(downloadsBase, metadata.getFileName());
-            File finalFile = safePath.toFile();
-            File partFile = new File(finalFile.getParentFile(), finalFile.getName() + ".part");
+            File finalFile;
+            Checkpoint prior = recoveryManager.getCheckpoint(metadata.getTransferId());
+            if (prior != null && prior.getPartFilePath() != null && new File(prior.getPartFilePath()).isFile()) {
+                partFile = new File(prior.getPartFilePath());
+                String partName = partFile.getName();
+                String finalName = partName.endsWith(".part")
+                        ? partName.substring(0, partName.length() - ".part".length())
+                        : partName;
+                finalFile = new File(partFile.getParentFile(), finalName);
+            } else {
+                File downloadsBase = new File(properties.getStorage().getDownloadsDir());
+                Path safePath = PathSecurityUtils.resolveUniqueDestinationPath(downloadsBase, metadata.getFileName());
+                finalFile = safePath.toFile();
+                partFile = new File(finalFile.getParentFile(), finalFile.getName() + ".part");
+            }
 
             // Is there enough free disk space for the bytes still to come?
             long bytesStillNeeded = metadata.getFileSize() - requestedOffset;
@@ -125,11 +152,14 @@ public class ReceiverConnectionHandler implements Runnable {
             long startOffset = 0;
             if (requestedOffset > 0) {
                 if (partFile.exists() && partFile.length() >= requestedOffset) {
+                    int chunkSize = metadata.getChunkSize() > 0
+                            ? metadata.getChunkSize()
+                            : properties.getTransfer().getChunkSizeBytes();
+                    startOffset = ResumeProtocolHandler.agreedOffset(requestedOffset, partFile.length(), chunkSize);
                     // Cut off any extra bytes so both sides stop at the same place
                     try (FileChannel channel = FileChannel.open(partFile.toPath(), StandardOpenOption.WRITE)) {
-                        channel.truncate(requestedOffset);
+                        channel.truncate(startOffset);
                     }
-                    startOffset = requestedOffset;
                 } else {
                     reject(out, progress, "Cannot resume: partial file missing or too short");
                     return;
@@ -159,6 +189,7 @@ public class ReceiverConnectionHandler implements Runnable {
                         }
 
                         fos.write(chunkData);
+                        fos.flush();
                         FrameEncoder.writeFrame(out, FrameOpcode.ACK, frame.chunkIndex(), new byte[0]);
 
                         progress.setBytesTransferred(bytesReceived);
@@ -176,13 +207,10 @@ public class ReceiverConnectionHandler implements Runnable {
                             progress.setEstimatedRemainingSeconds(
                                     speed > 0 ? (metadata.getFileSize() - bytesReceived) / speed : 0);
 
-                            recoveryManager.saveCheckpoint(new Checkpoint(
-                                    metadata.getTransferId(), metadata.getFileName(), metadata.getFileSize(),
-                                    bytesReceived, frame.chunkIndex(), metadata.getSha256Checksum(),
-                                    partFile.getAbsolutePath()
-                            ));
                             notificationService.notifyTransferProgress(progress);
                         }
+                        recoveryManager.recordReceiverCheckpoint(
+                                metadata, bytesReceived, frame.chunkIndex(), partFile, peerIp);
 
                     } else if (frame.opcode() == FrameOpcode.TRANSFER_COMP) {
                         FrameDecoder.readPayload(in, frame);
@@ -203,10 +231,8 @@ public class ReceiverConnectionHandler implements Runnable {
                         + " of " + metadata.getFileSize() + " bytes");
             }
 
-            String actualSha256 = ChecksumUtils.calculateSha256(partFile);
-            if (metadata.getSha256Checksum() != null
-                    && !metadata.getSha256Checksum().equalsIgnoreCase(actualSha256)) {
-                log.error("Integrity check failed! Expected={}, Actual={}", metadata.getSha256Checksum(), actualSha256);
+            if (!recoveryManager.verifyFileIntegrity(partFile, metadata.getSha256Checksum())) {
+                log.error("Integrity check failed for transfer {}", metadata.getTransferId());
 
                 // Remove the bad file so it cannot be resumed or opened by mistake
                 Files.deleteIfExists(partFile.toPath());
@@ -235,6 +261,14 @@ public class ReceiverConnectionHandler implements Runnable {
 
         } catch (Exception e) {
             log.error("Receiver connection interrupted: {}", e.getMessage());
+            if (metadata != null && partFile != null && progress.getTransferId() != null) {
+                recoveryManager.recordReceiverCheckpoint(
+                        metadata,
+                        progress.getBytesTransferred(),
+                        progress.getCurrentChunk(),
+                        partFile,
+                        peerIp);
+            }
             // If we never learned the transferId, there is no card in the UI to update
             if (progress.getTransferId() != null) {
                 progress.setState(TransferState.INTERRUPTED);

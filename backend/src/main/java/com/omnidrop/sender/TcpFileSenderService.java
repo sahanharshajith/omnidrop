@@ -4,10 +4,12 @@ import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.util.function.LongConsumer;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
@@ -17,8 +19,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omnidrop.config.OmniDropProperties;
+import com.omnidrop.model.Checkpoint;
 import com.omnidrop.model.FileMetadata;
 import com.omnidrop.model.PeerDevice;
 import com.omnidrop.model.TransferProgress;
@@ -28,6 +33,8 @@ import com.omnidrop.protocol.FrameDecoder;
 import com.omnidrop.protocol.FrameEncoder;
 import com.omnidrop.protocol.FrameHeader;
 import com.omnidrop.protocol.FrameOpcode;
+import com.omnidrop.recovery.ResumeProtocolHandler;
+import com.omnidrop.recovery.TransferRecoveryManager;
 import com.omnidrop.utils.ChecksumUtils;
 import com.omnidrop.websocket.WebSocketNotificationService;
 
@@ -39,17 +46,28 @@ public class TcpFileSenderService {
 
     private final OmniDropProperties properties;
     private final WebSocketNotificationService notificationService;
+    private final TransferRecoveryManager recoveryManager;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /** Registry of in-flight transfers, keyed by transferId. */
     private final Map<String, TransferContext> activeTransfers =
             new ConcurrentHashMap<>();
 
+    /** Used by tests that do not exercise recovery. */
     public TcpFileSenderService(
             OmniDropProperties properties,
             WebSocketNotificationService notificationService) {
+        this(properties, notificationService, null);
+    }
+
+    @Autowired
+    public TcpFileSenderService(
+            OmniDropProperties properties,
+            WebSocketNotificationService notificationService,
+            TransferRecoveryManager recoveryManager) {
         this.properties = properties;
         this.notificationService = notificationService;
+        this.recoveryManager = recoveryManager;
     }
 
     /**
@@ -151,7 +169,9 @@ public class TcpFileSenderService {
                 sha256
         );
 
+        startOffset = ResumeProtocolHandler.alignDown(startOffset, chunkSize);
         metadata.setStartOffset(startOffset);
+        metadata.setSenderTcpPort(properties.getNetwork().getTcpPort());
 
         TransferProgress progress = TransferProgress.of(
                 transferId,
@@ -172,8 +192,10 @@ public class TcpFileSenderService {
                 file,
                 progress
         );
+        ctx.setSha256(sha256);
 
         activeTransfers.put(transferId, ctx);
+        persistSenderCheckpoint(ctx);
 
         notificationService.notifyTransferStarted(progress);
 
@@ -224,21 +246,25 @@ public class TcpFileSenderService {
                     );
                 }
 
-                // Step 2: Send FILE_OFFER with JSON metadata
+                // Step 2: FILE_OFFER for a new transfer, RESUME_REQ when continuing from an offset
                 byte[] offerPayload = objectMapper
                         .writeValueAsString(metadata)
                         .getBytes(StandardCharsets.UTF_8);
 
+                FrameOpcode offerOpcode = startOffset > 0
+                        ? FrameOpcode.RESUME_REQ
+                        : FrameOpcode.FILE_OFFER;
+
                 FrameEncoder.writeFrame(
                         out,
-                        FrameOpcode.FILE_OFFER,
+                        offerOpcode,
                         0,
                         offerPayload
                 );
 
                 // Step 3: Wait for ACCEPT or REJECT
                 FrameHeader response = FrameDecoder.readHeader(in);
-                FrameDecoder.readPayload(in, response);
+                byte[] responseBody = FrameDecoder.readPayload(in, response);
 
                 if (response.opcode() == FrameOpcode.REJECT) {
 
@@ -249,8 +275,7 @@ public class TcpFileSenderService {
                     );
 
                     notificationService.notifyTransferFailed(progress);
-
-                    activeTransfers.remove(transferId);
+                    persistSenderCheckpoint(ctx);
 
                     return progress;
 
@@ -262,13 +287,17 @@ public class TcpFileSenderService {
                     );
                 }
 
+                long acceptedOffset = ResumeProtocolHandler.parseOffset(responseBody, startOffset);
+                acceptedOffset = ResumeProtocolHandler.alignDown(acceptedOffset, chunkSize);
+
                 // Step 4: Stream file chunks
                 progress.setState(TransferState.TRANSFERRING);
+                progress.setBytesTransferred(acceptedOffset);
 
                 streamChunks(
                         file,
                         metadata,
-                        startOffset,
+                        acceptedOffset,
                         out,
                         in,
                         progress,
@@ -294,6 +323,9 @@ public class TcpFileSenderService {
                     progress.setPercentage(100.0);
 
                     notificationService.notifyTransferCompleted(progress);
+                    if (recoveryManager != null) {
+                        recoveryManager.deleteCheckpoint(transferId);
+                    }
 
                     log.info(
                             "Successfully sent file '{}' to {}",
@@ -310,6 +342,7 @@ public class TcpFileSenderService {
                     );
 
                     notificationService.notifyTransferFailed(progress);
+                    persistSenderCheckpoint(ctx);
                 }
             }
 
@@ -326,9 +359,9 @@ public class TcpFileSenderService {
             progress.setErrorMessage("Transfer cancelled by user.");
 
             notificationService.notifyTransferInterrupted(progress);
+            persistSenderCheckpoint(ctx);
 
-            // IMPORTANT: Do NOT remove from activeTransfers here.
-            // The context must survive so resumeTransfer() can find it.
+            // Keep the context so resumeTransfer() can find it.
             throw e;
 
         } catch (Exception e) {
@@ -344,9 +377,7 @@ public class TcpFileSenderService {
             progress.setErrorMessage(e.getMessage());
 
             notificationService.notifyTransferInterrupted(progress);
-
-            // Genuine failure: clean up the transfer context.
-            activeTransfers.remove(transferId);
+            persistSenderCheckpoint(ctx);
 
             throw new IOException(
                     "TCP file transfer failed: " + e.getMessage(),
@@ -354,8 +385,9 @@ public class TcpFileSenderService {
             );
         }
 
-        // Successful completion: remove from registry.
-        activeTransfers.remove(transferId);
+        if (progress.getState() == TransferState.COMPLETED) {
+            activeTransfers.remove(transferId);
+        }
 
         return progress;
     }
@@ -372,7 +404,7 @@ public class TcpFileSenderService {
             TransferProgress progress,
             TransferContext ctx, LongConsumer acknowledged) throws IOException {
 
-        byte[] buffer = new byte[metadata.getChunkSize()];
+        ByteBuffer buffer = ByteBuffer.allocate(metadata.getChunkSize());
 
         long bytesSent = startOffset;
 
@@ -381,22 +413,15 @@ public class TcpFileSenderService {
 
         long startTime = System.currentTimeMillis();
 
-        try (FileInputStream fis = new FileInputStream(file)) {
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r");
+             FileChannel channel = raf.getChannel()) {
 
+            ResumeProtocolHandler.seek(channel, startOffset);
             if (startOffset > 0) {
-
-                long skipped = fis.skip(startOffset);
-
-                log.info(
-                        "Resuming transfer from byte offset: {} (skipped: {})",
-                        startOffset,
-                        skipped
-                );
+                log.info("Resuming transfer from byte offset: {}", startOffset);
             }
 
-            int read;
-
-            while ((read = fis.read(buffer)) != -1) {
+            while (true) {
 
                 // Cooperative cancellation check.
                 if (ctx.isCancelled()) {
@@ -406,12 +431,20 @@ public class TcpFileSenderService {
                     );
                 }
 
+                buffer.clear();
+                int read = channel.read(buffer);
+                if (read == -1) {
+                    break;
+                }
+                if (read == 0) {
+                    continue;
+                }
+
                 chunkIndex++;
 
-                byte[] chunkPayload =
-                        (read == buffer.length)
-                                ? buffer
-                                : java.util.Arrays.copyOf(buffer, read);
+                byte[] chunkPayload = new byte[read];
+                buffer.flip();
+                buffer.get(chunkPayload);
 
                 FrameEncoder.writeFrame(
                         out,
@@ -421,6 +454,7 @@ public class TcpFileSenderService {
                 );
 
                 FrameHeader ack = FrameDecoder.readHeader(in);
+                FrameDecoder.readPayload(in, ack);
 
                 if (ack.opcode() != FrameOpcode.ACK
                         || ack.chunkIndex() != chunkIndex) {
@@ -471,9 +505,32 @@ public class TcpFileSenderService {
                         || bytesSent == metadata.getFileSize()) {
 
                     notificationService.notifyTransferProgress(progress);
+                    persistSenderCheckpoint(ctx);
                 }
             }
         }
+    }
+
+    private void persistSenderCheckpoint(TransferContext ctx) {
+        if (recoveryManager == null || ctx == null) {
+            return;
+        }
+        TransferProgress progress = ctx.getProgress();
+        Checkpoint checkpoint = new Checkpoint(
+                ctx.getTransferId(),
+                progress.getFileName(),
+                progress.getTotalBytes(),
+                progress.getBytesTransferred(),
+                progress.getCurrentChunk(),
+                ctx.getSha256(),
+                null);
+        checkpoint.setRole("SENDER");
+        checkpoint.setSourceFilePath(ctx.getFile().getAbsolutePath());
+        checkpoint.setPeerIp(ctx.getPeer().getIpAddress());
+        checkpoint.setPeerTcpPort(ctx.getPeer().getTcpPort());
+        checkpoint.setPeerName(ctx.getPeer().getDeviceName());
+        checkpoint.setLastUpdatedTimestamp(System.currentTimeMillis());
+        recoveryManager.saveCheckpoint(checkpoint);
     }
 
     /**
@@ -510,6 +567,13 @@ public class TcpFileSenderService {
         TransferContext ctx = activeTransfers.get(transferId);
 
         if (ctx == null) {
+            ctx = restoreSenderContext(transferId);
+            if (ctx != null) {
+                activeTransfers.put(transferId, ctx);
+            }
+        }
+
+        if (ctx == null) {
 
             log.info(
                     "resumeTransfer ignored: no context for transferId={} (may have completed or been cleaned up)",
@@ -519,8 +583,15 @@ public class TcpFileSenderService {
             return;
         }
 
-        long lastBytes =
-                ctx.getProgress().getBytesTransferred();
+        TransferState state = ctx.getProgress().getState();
+        if (state == TransferState.CONNECTING || state == TransferState.TRANSFERRING) {
+            log.info("resumeTransfer ignored: transferId={} is still {}", transferId, state);
+            return;
+        }
+
+        long lastBytes = ResumeProtocolHandler.alignDown(
+                ctx.getProgress().getBytesTransferred(),
+                properties.getTransfer().getChunkSizeBytes());
 
         PeerDevice peer = ctx.getPeer();
 
@@ -577,6 +648,7 @@ public class TcpFileSenderService {
         private final PeerDevice peer;
         private final File file;
         private final TransferProgress progress;
+        private String sha256;
 
         private volatile boolean cancelled;
 
@@ -620,6 +692,47 @@ public class TcpFileSenderService {
         String getTransferId() {
             return transferId;
         }
+
+        String getSha256() {
+            return sha256;
+        }
+
+        void setSha256(String sha256) {
+            this.sha256 = sha256;
+        }
+    }
+
+    private TransferContext restoreSenderContext(String transferId) {
+        if (recoveryManager == null) {
+            return null;
+        }
+        Checkpoint checkpoint = recoveryManager.getCheckpoint(transferId);
+        if (checkpoint == null || !"SENDER".equals(checkpoint.getRole()) || checkpoint.getSourceFilePath() == null) {
+            return null;
+        }
+        File file = new File(checkpoint.getSourceFilePath());
+        if (!file.isFile()) {
+            log.info("resumeTransfer ignored: source file missing for transferId={}", transferId);
+            return null;
+        }
+        PeerDevice peer = new PeerDevice();
+        peer.setIpAddress(checkpoint.getPeerIp());
+        peer.setTcpPort(checkpoint.getPeerTcpPort());
+        peer.setDeviceName(checkpoint.getPeerName() != null ? checkpoint.getPeerName() : "Remote-Peer");
+
+        long offset = ResumeProtocolHandler.alignDown(
+                checkpoint.getLastOffset(),
+                properties.getTransfer().getChunkSizeBytes());
+        TransferProgress progress = TransferProgress.of(
+                transferId, "SENDER", checkpoint.getFileName(), offset, checkpoint.getFileSize());
+        progress.setState(TransferState.INTERRUPTED);
+        progress.setPeerIp(checkpoint.getPeerIp());
+        progress.setPeerName(peer.getDeviceName());
+        progress.setCurrentChunk(checkpoint.getLastChunkIndex());
+
+        TransferContext ctx = new TransferContext(transferId, peer, file, progress);
+        ctx.setSha256(checkpoint.getExpectedSha256());
+        return ctx;
     }
 
     /**

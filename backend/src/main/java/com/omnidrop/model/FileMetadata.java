@@ -14,6 +14,8 @@ public class FileMetadata implements Serializable {
     private int totalChunks;
     private String sha256Checksum;
     private long startOffset;
+    /** TCP port the sender is listening on, so the receiver can reconnect for resume. */
+    private int senderTcpPort;
 
     public FileMetadata() {}
 
@@ -81,5 +83,13 @@ public class FileMetadata implements Serializable {
 
     public void setStartOffset(long startOffset) {
         this.startOffset = startOffset;
+    }
+
+    public int getSenderTcpPort() {
+        return senderTcpPort;
+    }
+
+    public void setSenderTcpPort(int senderTcpPort) {
+        this.senderTcpPort = senderTcpPort;
     }
 }

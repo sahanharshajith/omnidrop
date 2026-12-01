@@ -15,6 +15,13 @@ public class Checkpoint implements Serializable {
     private String expectedSha256;
     private String partFilePath;
     private long lastUpdatedTimestamp;
+    /** SENDER keeps the source file. RECEIVER keeps the .part file. */
+    private String role;
+    private String peerIp;
+    private int peerTcpPort;
+    private String peerName;
+    /** Absolute path of the file the sender is streaming. Null on the receiver. */
+    private String sourceFilePath;
 
     public Checkpoint() {}
 
@@ -91,5 +98,45 @@ public class Checkpoint implements Serializable {
 
     public void setLastUpdatedTimestamp(long lastUpdatedTimestamp) {
         this.lastUpdatedTimestamp = lastUpdatedTimestamp;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public String getPeerIp() {
+        return peerIp;
+    }
+
+    public void setPeerIp(String peerIp) {
+        this.peerIp = peerIp;
+    }
+
+    public int getPeerTcpPort() {
+        return peerTcpPort;
+    }
+
+    public void setPeerTcpPort(int peerTcpPort) {
+        this.peerTcpPort = peerTcpPort;
+    }
+
+    public String getPeerName() {
+        return peerName;
+    }
+
+    public void setPeerName(String peerName) {
+        this.peerName = peerName;
+    }
+
+    public String getSourceFilePath() {
+        return sourceFilePath;
+    }
+
+    public void setSourceFilePath(String sourceFilePath) {
+        this.sourceFilePath = sourceFilePath;
     }
 }
