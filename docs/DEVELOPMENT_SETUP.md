@@ -86,7 +86,31 @@ The application will be accessible at:
 
 ---
 
-## 4. Dockerized Setup
+## 4. Packaging Standalone Windows App & `.msi` Installer (`jpackage`)
+
+OmniDrop can be packaged into a self-contained Windows desktop application (bundling the Next.js static UI, Spring Boot JAR, and a Java runtime) so end users do not need Java or Node.js installed.
+
+### Prerequisites
+- All standard build tools (`java`, `mvn`, `node`, `npm`) plus `jpackage` (included in JDK 21+/24).
+- *(Optional, for `.msi` setup wizard)*: Install **WiX Toolset** (`wix.exe` or `candle.exe` on `PATH`) from [wixtoolset.org](https://wixtoolset.org/releases/).
+
+### Build Command (Windows PowerShell)
+```powershell
+.\scripts\package-windows.ps1
+```
+
+### What the Script Produces
+1. Builds the Next.js static export (`frontend/out/`) via `npm run build`.
+2. Copies the static UI into `backend/src/main/resources/static/` (served at `http://localhost:8080`, with SPA/route forwarding in `StaticUiConfig`).
+3. Packages the Spring Boot fat JAR via `mvn clean package -DskipTests`.
+4. Runs `jpackage` with `--omnidrop.ui.auto-open-browser=true` to generate:
+   - `dist\OmniDrop\OmniDrop.exe` — standalone portable app-image
+   - `dist\OmniDrop-Windows-x64.zip` — ready-to-share archive
+   - `dist\OmniDrop-1.0.0.msi` — native Windows installer *(generated automatically when WiX Toolset is detected)*
+
+---
+
+## 5. Dockerized Setup
 
 To launch both backend and frontend via Docker Compose:
 ```bash
@@ -95,7 +119,7 @@ docker compose up --build
 
 ---
 
-## 5. Offline Multi-Device Network Setup (Wi-Fi / Hotspot)
+## 6. Offline Multi-Device Network Setup (Wi-Fi / Hotspot)
 
 To test OmniDrop with two or more physical devices without an internet connection:
 

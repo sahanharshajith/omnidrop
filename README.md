@@ -94,6 +94,31 @@ OmniDrop solves this practically and cleanly: **each participating node runs a l
 - Apache Maven 3.8+ installed (`mvn -version`)
 - Node.js 20+ installed (`node -v`)
 
+### Quick Start (Standalone Windows App — No Java or Node.js Required)
+
+End users can run OmniDrop directly from the packaged Windows release (`dist/OmniDrop-Windows-x64.zip`), which bundles a Java runtime, Spring Boot backend, and static Next.js UI into a single executable:
+
+1. Download and extract **`OmniDrop-Windows-x64.zip`** to any folder.
+2. Open the extracted **`OmniDrop`** folder and double-click **`OmniDrop.exe`**.
+   - *Windows SmartScreen*: Click **More info** → **Run anyway** if prompted.
+   - *Windows Firewall*: Click **Allow access** so UDP discovery (`8888`) and TCP transfers (`9090`) work across your local network.
+3. Your browser opens **`http://localhost:8080`** automatically. Keep the console window open while using OmniDrop; close it to stop the node.
+
+#### Building the Standalone Windows App & `.msi` Installer
+
+From the repository root in PowerShell (requires JDK 21+/24 with `jpackage`, Maven, and Node.js 20+):
+
+```powershell
+.\scripts\package-windows.ps1
+```
+
+This script exports the Next.js UI (`output: "export"`), embeds it into the Spring Boot JAR, and generates:
+- `dist\OmniDrop\OmniDrop.exe` — standalone portable application
+- `dist\OmniDrop-Windows-x64.zip` — shareable archive for GitHub Releases
+- `dist\OmniDrop-1.0.0.msi` — native Windows installer wizard *(automatically built if [WiX Toolset](https://wixtoolset.org/releases/) is installed and on `PATH`)*
+
+---
+
 ### Quick Start (Development Mode)
 
 #### 1. Start the Java Backend Agent

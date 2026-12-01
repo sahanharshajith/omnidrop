@@ -6,6 +6,7 @@ import com.omnidrop.receiver.TcpFileReceiverService;
 import com.omnidrop.utils.NetworkInterfaceUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -34,7 +35,9 @@ public class OmniDropApplication {
     @Bean
     public CommandLineRunner startupRunner(OmniDropProperties properties,
                                            UdpDiscoveryService discoveryService,
-                                           TcpFileReceiverService receiverService) {
+                                           TcpFileReceiverService receiverService,
+                                           @Value("${server.port:8080}") int serverPort,
+                                           @Value("${omnidrop.ui.auto-open-browser:false}") boolean autoOpenBrowser) {
         return args -> {
             log.info("==================================================================");
             log.info("  Starting OmniDrop P2P Offline File Sharing Node");
@@ -57,6 +60,26 @@ public class OmniDropApplication {
             discoveryService.start();
 
             log.info("OmniDrop node is fully operational and listening on local network.");
+
+            if (autoOpenBrowser) {
+                openLocalUiInBrowser("http://localhost:" + serverPort);
+            }
         };
+    }
+
+    private void openLocalUiInBrowser(String url) {
+        try {
+            String os = System.getProperty("os.name", "").toLowerCase();
+            if (os.contains("win")) {
+                new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
+            } else if (os.contains("mac")) {
+                new ProcessBuilder("open", url).start();
+            } else {
+                new ProcessBuilder("xdg-open", url).start();
+            }
+            log.info("Opened OmniDrop Web UI at {}", url);
+        } catch (Exception e) {
+            log.warn("Could not auto-open browser ({}). Open {} manually.", e.getMessage(), url);
+        }
     }
 }
