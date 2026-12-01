@@ -56,6 +56,7 @@ describe("SettingsPage", () => {
         nodeName: "Alice-Laptop",
         downloadsDir: "downloads/custom",
         chunkSizeBytes: 131072,
+        requireConsent: false,
       });
     });
 

@@ -21,6 +21,7 @@ export default function SettingsPage() {
   const [nodeName, setNodeName] = useState("");
   const [downloadsDir, setDownloadsDir] = useState("");
   const [chunkSizeBytes, setChunkSizeBytes] = useState(65536);
+  const [requireConsent, setRequireConsent] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -35,6 +36,7 @@ export default function SettingsPage() {
       setNodeName(data.nodeName);
       setDownloadsDir(data.downloadsDir);
       setChunkSizeBytes(data.chunkSizeBytes);
+      setRequireConsent(Boolean(data.requireConsent));
     } catch (e: unknown) {
       setErrorMessage(e instanceof Error ? e.message : "Failed to load settings");
     } finally {
@@ -56,6 +58,7 @@ export default function SettingsPage() {
         nodeName,
         downloadsDir,
         chunkSizeBytes,
+        requireConsent,
       });
       setSettings(updated);
       setStatusMessage("Node settings updated and broadcast to nearby peers.");
@@ -146,6 +149,23 @@ export default function SettingsPage() {
                   ))}
                 </select>
               </div>
+
+              <label className="flex items-start space-x-3 rounded-lg border border-slate-200 bg-slate-50 p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={requireConsent}
+                  onChange={(e) => setRequireConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <div className="text-xs">
+                  <span className="font-semibold text-slate-800 block">
+                    Require Approval for Incoming Files
+                  </span>
+                  <span className="text-slate-500">
+                    When enabled, incoming transfers pause for Accept / Decline confirmation before downloading.
+                  </span>
+                </div>
+              </label>
 
               {settings && (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono">

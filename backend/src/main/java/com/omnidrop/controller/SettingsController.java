@@ -84,6 +84,11 @@ public class SettingsController {
             properties.getTransfer().setChunkSizeBytes(chunkSize);
         }
 
+        if (body.containsKey("requireConsent") && body.get("requireConsent") != null) {
+            boolean requireConsent = Boolean.parseBoolean(body.get("requireConsent").toString());
+            properties.getTransfer().setRequireConsent(requireConsent);
+        }
+
         // Re-broadcast beacon so nearby peers immediately see updated node name
         if (discoveryService != null && discoveryService.isRunning()) {
             discoveryService.triggerManualBroadcast();
@@ -99,6 +104,7 @@ public class SettingsController {
         map.put("downloadsDir", properties.getStorage().getDownloadsDir());
         map.put("checkpointsDir", properties.getStorage().getCheckpointsDir());
         map.put("chunkSizeBytes", properties.getTransfer().getChunkSizeBytes());
+        map.put("requireConsent", properties.getTransfer().isRequireConsent());
         map.put("tcpPort", properties.getNetwork().getTcpPort());
         map.put("udpPort", properties.getNetwork().getUdpPort());
         return map;

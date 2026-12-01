@@ -27,6 +27,10 @@ public class WebSocketNotificationService {
         webSocketHandler.broadcast(new WebSocketEvent("DEVICE_LOST", Map.of("deviceId", deviceId)));
     }
 
+    public void notifyTransferOffer(TransferProgress progress) {
+        webSocketHandler.broadcast(new WebSocketEvent("TRANSFER_OFFER", progress));
+    }
+
     public void notifyTransferStarted(TransferProgress progress) {
         webSocketHandler.broadcast(new WebSocketEvent("TRANSFER_STARTED", progress));
     }

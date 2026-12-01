@@ -128,6 +128,7 @@ export const api = {
     nodeName: string;
     downloadsDir: string;
     chunkSizeBytes: number;
+    requireConsent?: boolean;
   }): Promise<NodeSettings> {
     const res = await fetch(`${getBaseUrl()}/api/v1/settings`, {
       method: "PUT",
@@ -137,5 +138,21 @@ export const api = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to update settings");
     return data;
+  },
+
+  async respondToTransferConsent(
+    transferId: string,
+    accepted: boolean
+  ): Promise<{ transferId: string; accepted: boolean }> {
+    const res = await fetch(
+      `${getBaseUrl()}/api/v1/transfer/consent/${encodeURIComponent(transferId)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accepted }),
+      }
+    );
+    if (!res.ok) throw new Error("Failed to submit transfer consent decision");
+    return res.json();
   },
 };

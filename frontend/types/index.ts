@@ -101,6 +101,7 @@ export interface NodeSettings {
   downloadsDir: string;
   checkpointsDir: string;
   chunkSizeBytes: number;
+  requireConsent?: boolean;
   tcpPort: number;
   udpPort: number;
 }

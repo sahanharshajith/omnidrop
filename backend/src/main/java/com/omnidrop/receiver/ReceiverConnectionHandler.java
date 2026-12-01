@@ -42,17 +42,28 @@ public class ReceiverConnectionHandler implements Runnable {
     private final WebSocketNotificationService notificationService;
     private final TransferRecoveryManager recoveryManager;
     private final ObjectMapper objectMapper;
+    private final TransferConsentService consentService;
 
     public ReceiverConnectionHandler(Socket socket,
                                      OmniDropProperties properties,
                                      WebSocketNotificationService notificationService,
                                      TransferRecoveryManager recoveryManager,
                                      ObjectMapper objectMapper) {
+        this(socket, properties, notificationService, recoveryManager, objectMapper, null);
+    }
+
+    public ReceiverConnectionHandler(Socket socket,
+                                     OmniDropProperties properties,
+                                     WebSocketNotificationService notificationService,
+                                     TransferRecoveryManager recoveryManager,
+                                     ObjectMapper objectMapper,
+                                     TransferConsentService consentService) {
         this.socket = socket;
         this.properties = properties;
         this.notificationService = notificationService;
         this.recoveryManager = recoveryManager;
         this.objectMapper = objectMapper;
+        this.consentService = consentService;
     }
 
     @Override
@@ -110,8 +121,6 @@ public class ReceiverConnectionHandler implements Runnable {
             progress.setFileName(metadata.getFileName());
             progress.setTotalBytes(metadata.getFileSize());
             progress.setTotalChunks(metadata.getTotalChunks());
-            progress.setState(TransferState.TRANSFERRING);
-            notificationService.notifyTransferStarted(progress);
 
             // Basic sanity check on the numbers the sender gave us
             long requestedOffset = metadata.getStartOffset();
@@ -119,6 +128,21 @@ public class ReceiverConnectionHandler implements Runnable {
                 reject(out, progress, "Invalid file size or start offset");
                 return;
             }
+
+            // Optional interactive user consent before accepting the file
+            if (properties.getTransfer().isRequireConsent() && consentService != null) {
+                progress.setState(TransferState.PENDING);
+                notificationService.notifyTransferOffer(progress);
+                long consentTimeoutMs = Math.max(properties.getTransfer().getSocketTimeoutMs(), 30000);
+                boolean accepted = consentService.awaitConsent(metadata.getTransferId(), consentTimeoutMs);
+                if (!accepted) {
+                    reject(out, progress, "Transfer declined by receiver");
+                    return;
+                }
+            }
+
+            progress.setState(TransferState.TRANSFERRING);
+            notificationService.notifyTransferStarted(progress);
 
             // ---------------------------------------------------------------
             // 3. Decide where to save (safe path, never overwrite)
