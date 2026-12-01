@@ -1,4 +1,4 @@
-import { NodeHealth, PeerDevice, Checkpoint, DistributionProgress } from "@/types";
+import { NodeHealth, PeerDevice, Checkpoint, DistributionProgress, NodeSettings } from "@/types";
 
 // MEMBER 3: types for the received-files screen
 export interface ReceivedFile {
@@ -116,5 +116,26 @@ export const api = {
     const res = await fetch(`${getBaseUrl()}/api/v1/files/storage-info`);
     if (!res.ok) throw new Error("Failed to load storage info");
     return res.json();
+  },
+
+  async getSettings(): Promise<NodeSettings> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/settings`);
+    if (!res.ok) throw new Error("Failed to load settings");
+    return res.json();
+  },
+
+  async updateSettings(payload: {
+    nodeName: string;
+    downloadsDir: string;
+    chunkSizeBytes: number;
+  }): Promise<NodeSettings> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/settings`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to update settings");
+    return data;
   },
 };
