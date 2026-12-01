@@ -1,4 +1,18 @@
-import { NodeHealth, PeerDevice, Checkpoint } from "@/types";
+import { NodeHealth, PeerDevice, Checkpoint, DistributionProgress } from "@/types";
+
+// MEMBER 3: types for the received-files screen
+export interface ReceivedFile {
+  fileName: string;
+  fileSize: number;
+  lastModified: number;
+}
+
+export interface StorageInfo {
+  downloadsDir: string;
+  fileCount: number;
+  totalBytes: number;
+  usableSpaceBytes: number;
+}
 
 const getBaseUrl = () => {
   if (typeof window !== "undefined") {
@@ -32,6 +46,15 @@ export const api = {
     return res.json();
   },
 
+  async resumeCheckpoint(transferId: string): Promise<{ status: string; role: string; transferId: string }> {
+    const res = await fetch(
+      `${getBaseUrl()}/api/v1/recovery/checkpoints/${encodeURIComponent(transferId)}/resume`,
+      { method: "POST" }
+    );
+    if (!res.ok) throw new Error("Resume failed");
+    return res.json();
+  },
+
   async sendFile(file: File, targetIp: string, targetPort: number, targetName: string) {
     const formData = new FormData();
     formData.append("file", file);
@@ -47,7 +70,7 @@ export const api = {
     return res.json();
   },
 
-  async startDistribution(file: File, targets: PeerDevice[]) {
+  async startDistribution(file: File, targets: PeerDevice[]): Promise<{ distributionId: string }> {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("targetsJson", JSON.stringify(targets));
@@ -57,6 +80,41 @@ export const api = {
       body: formData,
     });
     if (!res.ok) throw new Error("Distribution initialization failed");
+    return res.json();
+  },
+
+  async getDistributionProgress(id: string, signal: AbortSignal): Promise<DistributionProgress> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/distribution/${encodeURIComponent(id)}`, {
+      signal,
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error("Unable to load distribution progress");
+    return res.json();
+  },
+
+  // ---- MEMBER 3: received files ----
+
+  async getReceivedFiles(): Promise<ReceivedFile[]> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/files`);
+    if (!res.ok) throw new Error("Failed to load received files");
+    return res.json();
+  },
+
+  async deleteReceivedFile(fileName: string): Promise<void> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/files/${encodeURIComponent(fileName)}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to delete file");
+  },
+
+  // Used as a normal link: the browser downloads the file by itself
+  getDownloadUrl(fileName: string): string {
+    return `${getBaseUrl()}/api/v1/files/download/${encodeURIComponent(fileName)}`;
+  },
+
+  async getStorageInfo(): Promise<StorageInfo> {
+    const res = await fetch(`${getBaseUrl()}/api/v1/files/storage-info`);
+    if (!res.ok) throw new Error("Failed to load storage info");
     return res.json();
   },
 };

@@ -8,6 +8,11 @@ export interface PeerDevice {
   active: boolean;
 }
 
+/** MEMBER 1: a peer as the UI tracks it; seenAt is this browser's clock at the last heartbeat. */
+export interface LivePeer extends PeerDevice {
+  seenAt: number;
+}
+
 export type TransferState =
   | 'PENDING'
   | 'CONNECTING'
@@ -45,6 +50,11 @@ export interface Checkpoint {
   expectedSha256: string;
   partFilePath: string;
   lastUpdatedTimestamp: number;
+  role?: "SENDER" | "RECEIVER" | string;
+  peerIp?: string;
+  peerTcpPort?: number;
+  peerName?: string;
+  sourceFilePath?: string;
 }
 
 export interface NodeHealth {
@@ -54,6 +64,8 @@ export interface NodeHealth {
   tcpPort: number;
   udpPort: number;
   ipAddresses: string[];
+  discoveryRunning?: boolean;
+  discoveryError?: string | null;
   timestamp: number;
 }
 
@@ -61,4 +73,22 @@ export interface WebSocketEvent<T = unknown> {
   type: string;
   timestamp: number;
   payload: T;
+}
+
+export interface DistributionProgress {
+  distributionId: string;
+  fileName: string;
+  fileSize: number;
+  totalReceivers: number;
+  completedReceivers: number;
+  failedReceivers: number;
+  bytesTransferred: number;
+  status: 'IN_PROGRESS' | 'SUCCESS' | 'FAILED' | 'PARTIAL_SUCCESS';
+  receivers: {
+    deviceId: string;
+    deviceName: string;
+    bytesTransferred: number;
+    state: TransferState;
+    errorMessage?: string;
+  }[];
 }
