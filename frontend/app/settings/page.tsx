@@ -75,7 +75,6 @@ export default function SettingsPage() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Node Settings</h1>
-            <Badge variant="secondary" className="text-xs">Runtime Config</Badge>
           </div>
           <p className="text-xs sm:text-sm text-slate-500">
             Customize your device name, downloads folder, and TCP chunk size without restarting.
