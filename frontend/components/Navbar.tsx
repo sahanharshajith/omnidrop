@@ -16,9 +16,9 @@ export function Navbar({ isWsConnected }: NavbarProps) {
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/discovery", label: "Discovery", icon: Radio },
     { href: "/transfer", label: "Transfer", icon: Send },
-    { href: "/received", label: "Received", icon: Download },
     { href: "/distribution", label: "1-to-Many", icon: Share2 },
     { href: "/recovery", label: "Recovery", icon: RefreshCw },
+    { href: "/received", label: "Received", icon: Download },
     { href: "/history", label: "History", icon: History },
     { href: "/settings", label: "Settings", icon: Settings },
   ];

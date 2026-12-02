@@ -94,7 +94,7 @@ Emitted when a TCP file transfer session is accepted and begins streaming.
 }
 ```
 
-### 3.4 `TRANSFER_PROGRESS`
+### 3.5 `TRANSFER_PROGRESS`
 Pushed periodically (e.g. every 200ms or 10 chunks) to render smooth UI progress.
 ```json
 {
@@ -114,7 +114,7 @@ Pushed periodically (e.g. every 200ms or 10 chunks) to render smooth UI progress
 }
 ```
 
-### 3.5 `TRANSFER_COMPLETED`
+### 3.6 `TRANSFER_COMPLETED`
 Emitted upon successful EOF and SHA-256 integrity validation.
 ```json
 {
@@ -132,7 +132,7 @@ Emitted upon successful EOF and SHA-256 integrity validation.
 }
 ```
 
-### 3.6 `TRANSFER_INTERRUPTED`
+### 3.7 `TRANSFER_INTERRUPTED`
 Emitted if a socket abruptly closes or encounters an IO exception.
 ```json
 {
@@ -148,7 +148,7 @@ Emitted if a socket abruptly closes or encounters an IO exception.
 }
 ```
 
-### 3.7 `DISTRIBUTION_PROGRESS`
+### 3.8 `DISTRIBUTION_PROGRESS`
 Emitted during one-to-many distribution tracking aggregate and per-node progress.
 ```json
 {

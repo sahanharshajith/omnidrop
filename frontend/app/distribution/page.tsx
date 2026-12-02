@@ -107,7 +107,6 @@ export default function DistributionPage() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">One-to-Many Distribution</h1>
-            <Badge variant="default" className="text-xs">Member 4 (Concurrency)</Badge>
           </div>
           <p className="text-xs sm:text-sm text-slate-500">
             Simultaneously distributes a single file to multiple receivers using concurrent Java TCP sockets and thread pooling.
