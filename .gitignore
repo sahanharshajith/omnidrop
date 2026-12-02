@@ -17,6 +17,7 @@ pnpm-debug.log*
 # Node / Frontend
 frontend/node_modules/
 frontend/.next/
+frontend/.next-dev/
 frontend/out/
 frontend/build/
 frontend/.turbo/
@@ -62,5 +63,7 @@ tmp/
 *.tmp
 coverage/
 .nyc_output/
+dist/
+backend/src/main/resources/static/
 
 .history/

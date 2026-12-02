@@ -255,21 +255,3 @@ cd frontend && npm test          # or npm run test:coverage
 
 Every member must, at the demo: walk through their socket code line by line, show their unit tests passing, show Wireshark/log traces of their packets, and explain how their part connects to the WebSocket layer and UI.
 
----
-
-## 13. Where the project stands (19 Nov 2026)
-
-Timeline from `docs/PROJECT_PLAN.md`: Phase 2 core sockets (M1–M3) 10–15 Nov; Phase 3 advanced features + WebSocket/UI 15–21 Nov; **multi‑device testing 22–25 Nov**; security audit 24–25 Nov; **demo prep and final report 26–28 Nov**.
-
-Observed state of the code:
-
-* **Member 3 (receiver)** has the most finished work: full handler, path security, received‑files UI, and tests (`FrameDecoderTest`, `ReceiverConnectionHandlerTest`, `PathSecurityUtilsTest`).
-* **Member 2 / WebSocket** work has tests too (`TransferWebSocketHandlerTest`, frontend Vitest suites).
-* **Member 1 (discovery)** is complete in code (28 Nov): `PeerRegistry`, receive timeout + beacon validation, clean shutdown with a LEAVE beacon, `BeaconCodec`, discovery status in `/api/v1/health`, 48 backend tests (~94% coverage of `com.omnidrop.discovery`), and the `RadarView` / `DeviceDiscoveryCard` / `PeerStatusBadge` UI with 26 frontend tests. Remaining: real multi‑device test + Wireshark evidence, and the PRs. See `docs/MEMBER1_TASK_BRANCHES.md`.
-* Members 4 and 5 have base implementations; their dedicated tests from `TESTING.md` are not in the repo yet.
-
-### Doc inconsistencies (fixed on `docs/udp-discovery`)
-
-* Peer timeout is now **12 s** everywhere (it used to say 10 s / 12 s / 15 s in different files).
-* `WEBSOCKET_PROTOCOL.md` now shows the real `DEVICE_DISCOVERED` payload (`lastSeenTimestamp`, `active`).
-* `ARCHITECTURE.md` class diagram now uses the real method names and includes `PeerRegistry`.

@@ -148,12 +148,17 @@ classDiagram
 
 ## 4. Frontend Architecture (Next.js App Router)
 
-The frontend is a single-page reactive application built with Next.js App Router, TypeScript, and Tailwind CSS.
+The frontend is a single-page reactive application built with Next.js App Router, TypeScript, and Tailwind CSS, featuring a **fixed left navigation sidebar** on desktop and a collapsible drawer on mobile (`components/Navbar.tsx`).
 
-- **`app/page.tsx`**: Unified responsive dashboard displaying system health, discovery table, active transfers, and one-to-many launcher.
-- **`app/discovery/page.tsx`**: Dedicated real-time radar and peer device manager.
-- **`app/transfer/page.tsx`**: Single-file upload and point-to-point transfer console.
+- **`app/page.tsx`**: Unified responsive dashboard displaying system health, **LAN QR Share Card** (`LanQrCard.tsx`, auto-prioritizing physical Wi-Fi IPs via `NetworkInterfaceUtils`), discovery table, and active transfers.
+- **`app/discovery/page.tsx`**: Dedicated real-time radar (`RadarView.tsx`) and peer device manager.
+- **`app/transfer/page.tsx`**: Multi-file queue picker (`FileQueuePicker.tsx`) and point-to-point TCP transfer console.
+- **`app/received/page.tsx`**: Downloaded files browser (`ReceivedFilesList.tsx`) and storage info (`PathSettingCard.tsx`).
 - **`app/distribution/page.tsx`**: One-to-many broadcast console with individual target progress monitors.
 - **`app/recovery/page.tsx`**: Checkpoint inspector and manual/automatic resume center.
+- **`app/history/page.tsx`**: Searchable, filterable transfer history audit log (`GET/DELETE /api/v1/history`).
+- **`app/settings/page.tsx`**: Runtime node settings UI (`GET/PUT /api/v1/settings`) for device name, downloads directory, TCP chunk size, and incoming transfer consent (`requireConsent`).
+- **`components/IncomingTransferModal.tsx`**: Global incoming transfer toast/modal supporting interactive **Accept / Decline** consent (`TRANSFER_OFFER` + `POST /api/v1/transfer/consent/{transferId}`).
 - **`hooks/useWebSocket.ts`**: Reconnecting WebSocket listener that dispatches real-time events into local React states.
 - **`services/api.ts`**: Clean REST client interfacing with the local Java backend.
+- **Standalone Bundled Mode (`StaticUiConfig.java`)**: When packaged via `scripts/package-windows.ps1`, Next.js static export (`out/`) is embedded in Spring Boot `static/` and served directly on port `8080`.

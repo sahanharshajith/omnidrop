@@ -6,13 +6,13 @@ Every member of the group is allocated **at least one genuine, mandatory Java ne
 
 ## 1. Group Allocation Matrix
 
-| Member | Assigned Network Concept | Java Sockets & Networking APIs | Java Classes Owned | Frontend Components Owned | Feature Branch |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Member 1** | **UDP Device Discovery** | `DatagramSocket`, `DatagramPacket`, Multicast/Broadcast, `NetworkInterface`, `SocketTimeoutException` | `UdpDiscoveryService`, `UdpBeaconBroadcaster`, `UdpPacketListener`, `PeerRegistry` | `DeviceDiscoveryCard`, `RadarView`, `PeerStatusBadge` | `feature/udp-discovery` |
-| **Member 2** | **TCP File Sender** | `Socket`, `OutputStream`, `BufferedOutputStream`, Binary framing, Chunk streaming | `TcpFileSenderService`, `FrameEncoder`, `SenderTransferSession` | `FileTransferSenderForm`, `TransferProgressCard`, `SpeedMeter` | `feature/tcp-sender` |
-| **Member 3** | **TCP File Receiver** | `ServerSocket`, `Socket`, `InputStream`, `BufferedInputStream`, Path validation | `TcpFileReceiverService`, `FrameDecoder`, `ReceiverConnectionHandler` | `IncomingTransferModal`, `ReceivedFilesList`, `PathSettingCard` | `feature/tcp-receiver` |
-| **Member 4** | **One-to-Many Distribution** | `ExecutorService`, Concurrent TCP Sockets, `CountDownLatch`, `Future`, Thread Pools | `OneToManyDistributionManager`, `ConcurrentTransferWorker`, `DistributionTracker` | `MultiSelectPeerList`, `DistributionGrid`, `OverallProgressMeter` | `feature/one-to-many` |
-| **Member 5** | **Transfer Recovery & Integrity**| `FileChannel`, `RandomAccessFile`, Byte positioning, SHA-256 Checksums, Checkpointing | `TransferRecoveryManager`, `CheckpointStore`, `ChecksumValidator`, `ResumeProtocolHandler` | `InterruptedTransfersList`, `ResumeActionCard`, `IntegrityBadge` | `feature/transfer-recovery` |
+| Member | Assigned Network Concept | Java Sockets & Networking APIs | Java Classes Owned | Frontend Components Owned |
+| :--- | :--- | :--- | :--- | :--- |
+| **Member 1** | **UDP Device Discovery** | `DatagramSocket`, `DatagramPacket`, Multicast/Broadcast, `NetworkInterface`, `SocketTimeoutException` | `UdpDiscoveryService`, `UdpBeaconBroadcaster`, `UdpPacketListener`, `PeerRegistry` | `DeviceDiscoveryCard`, `RadarView`, `PeerStatusBadge` |
+| **Member 2** | **TCP File Sender** | `Socket`, `OutputStream`, `BufferedOutputStream`, Binary framing, Chunk streaming | `TcpFileSenderService`, `FrameEncoder`, `SenderTransferSession` | `FileTransferSenderForm`, `TransferProgressCard`, `SpeedMeter` |
+| **Member 3** | **TCP File Receiver** | `ServerSocket`, `Socket`, `InputStream`, `BufferedInputStream`, Path validation | `TcpFileReceiverService`, `FrameDecoder`, `ReceiverConnectionHandler` | `IncomingTransferModal`, `ReceivedFilesList`, `PathSettingCard` |
+| **Member 4** | **One-to-Many Distribution** | `ExecutorService`, Concurrent TCP Sockets, `CountDownLatch`, `Future`, Thread Pools | `OneToManyDistributionManager`, `ConcurrentTransferWorker`, `DistributionTracker` | `MultiSelectPeerList`, `DistributionGrid`, `OverallProgressMeter` |
+| **Member 5** | **Transfer Recovery & Integrity**| `FileChannel`, `RandomAccessFile`, Byte positioning, SHA-256 Checksums, Checkpointing | `TransferRecoveryManager`, `CheckpointStore`, `ChecksumValidator`, `ResumeProtocolHandler` | `InterruptedTransfersList`, `ResumeActionCard`, `IntegrityBadge` |
 
 ---
 
@@ -77,12 +77,3 @@ Every member of the group is allocated **at least one genuine, mandatory Java ne
   - Create the Interrupted Transfers / Recovery dashboard showing partially received files and one-click "Resume" buttons.
 - **Testing**:
   - Test simulated socket disconnection mid-transfer, verify checkpoint persistence, resumption from offset, and final SHA-256 match.
-
----
-
-## 3. Demonstration & Oral Exam Expectations
-During the project demonstration, every member must be prepared to:
-1. Walk through their specific Java network programming class lines (e.g., `DatagramSocket`, `ServerSocket`, `FileChannel`).
-2. Demonstrate their unit tests passing.
-3. Show Wireshark or log traces of their packets/frames traveling across the offline network.
-4. Explain how their component interacts with the WebSocket layer and the Next.js UI.

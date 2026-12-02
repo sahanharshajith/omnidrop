@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Radio, Send, Share2, RefreshCw, LayoutDashboard, Download } from "lucide-react";
+import { Radio, Send, Share2, RefreshCw, LayoutDashboard, Download, Settings } from "lucide-react";
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -14,6 +14,7 @@ export function MobileNav() {
     { href: "/received", label: "Files", icon: Download },
     { href: "/distribution", label: "Broadcast", icon: Share2 },
     { href: "/recovery", label: "Resume", icon: RefreshCw },
+    { href: "/settings", label: "Settings", icon: Settings },
   ];
 
   return (

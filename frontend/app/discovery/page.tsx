@@ -53,7 +53,6 @@ export default function DiscoveryPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Device Discovery</h1>
-            <Badge variant="default" className="text-xs">Member 1 (UDP)</Badge>
           </div>
           <p className="text-xs text-slate-500 sm:text-sm">
             Finds OmniDrop nodes broadcasting on UDP port {health?.udpPort ?? 8888} across the local subnet.
