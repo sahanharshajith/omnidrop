@@ -60,11 +60,12 @@ All under `backend/src/test/java/com/omnidrop/discovery/` (plus the controller t
 
 ### 2.8 Additional Feature & Controller Tests
 - `HealthControllerTest`: Verifies `GET /api/v1/health` includes `httpPort` and `lanUrls`.
+- `NetworkInterfaceUtilsTest` (3 tests): Verifies physical Wi-Fi and Ethernet adapters are prioritized ahead of virtual adapters (WSL, Hyper-V, VirtualBox, Docker) and link-local addresses (`169.254.x.x`) are penalized.
 - `SettingsControllerTest` (3 tests): Verifies `GET` / `PUT /api/v1/settings` validation, directory creation, and discovery re-broadcast.
 - `TransferConsentServiceTest` (2 tests): Verifies `POST /api/v1/transfer/consent/{transferId}` approval, `404` on unknown ID, and timeout rejection.
 - `TransferHistoryServiceTest`: Verifies `transfer-history.json` persistence, reload, newest-first ordering, and `GET`/`DELETE /api/v1/history`.
 
-*Total Backend Suite: **112 tests** passing across **23 test classes** (`mvn test`).*
+*Total Backend Suite: **115 tests** passing across **24 test classes** (`mvn test`).*
 
 ---
 

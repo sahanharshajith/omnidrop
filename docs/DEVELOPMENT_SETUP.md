@@ -80,13 +80,13 @@ cd frontend && npm run dev
 ```
 
 The application will be accessible at:
-- Frontend UI: `http://localhost:3000`
+- Frontend UI: `http://localhost:3000` *(dev server uses isolated `.next-dev/` cache so running `npm run build` never disrupts an active `next dev` session)*
 - Backend REST API: `http://localhost:8080/api/v1/health`
 - Backend WebSocket: `ws://localhost:8080/ws/transfers`
 
 ---
 
-## 4. Packaging Standalone Windows App & `.msi` Installer (`jpackage`)
+## 4. Packaging Standalone Windows App & Cross-Device Sharing (`jpackage`)
 
 OmniDrop can be packaged into a self-contained Windows desktop application (bundling the Next.js static UI, Spring Boot JAR, and a Java runtime) so end users do not need Java or Node.js installed.
 
@@ -95,6 +95,7 @@ OmniDrop can be packaged into a self-contained Windows desktop application (bund
 - *(Optional, for `.msi` setup wizard)*: Install **WiX Toolset** (`wix.exe` or `candle.exe` on `PATH`) from [wixtoolset.org](https://wixtoolset.org/releases/).
 
 ### Build Command (Windows PowerShell)
+Close any running `OmniDrop.exe` first, then run:
 ```powershell
 .\scripts\package-windows.ps1
 ```
@@ -105,8 +106,12 @@ OmniDrop can be packaged into a self-contained Windows desktop application (bund
 3. Packages the Spring Boot fat JAR via `mvn clean package -DskipTests`.
 4. Runs `jpackage` with `--omnidrop.ui.auto-open-browser=true` to generate:
    - `dist\OmniDrop\OmniDrop.exe` — standalone portable app-image
-   - `dist\OmniDrop-Windows-x64.zip` — ready-to-share archive
+   - `dist\OmniDrop-Windows-x64.zip` — ready-to-share archive for Windows end users
    - `dist\OmniDrop-1.0.0.msi` — native Windows installer *(generated automatically when WiX Toolset is detected)*
+
+### Sharing Across Mobile, Tablets, Mac & Linux
+- **Mobile Phones & Tablets (Android / iOS / iPad):** Connect to the same Wi-Fi/hotspot as the Windows PC and scan the **LAN QR Code** on the Dashboard (`http://<PC-WIFI-IP>:8080`). `NetworkInterfaceUtils` automatically ranks physical Wi-Fi ahead of WSL/VirtualBox adapters.
+- **Mac & Linux Laptops:** Either open `http://<PC-WIFI-IP>:8080` in a browser, or run the bundled Spring Boot JAR directly (`java -jar backend/target/omnidrop-backend-1.0.0-SNAPSHOT.jar --omnidrop.ui.auto-open-browser=true`).
 
 ---
 

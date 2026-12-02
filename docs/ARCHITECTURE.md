@@ -148,9 +148,9 @@ classDiagram
 
 ## 4. Frontend Architecture (Next.js App Router)
 
-The frontend is a single-page reactive application built with Next.js App Router, TypeScript, and Tailwind CSS.
+The frontend is a single-page reactive application built with Next.js App Router, TypeScript, and Tailwind CSS, featuring a **fixed left navigation sidebar** on desktop and a collapsible drawer on mobile (`components/Navbar.tsx`).
 
-- **`app/page.tsx`**: Unified responsive dashboard displaying system health, **LAN QR Share Card** (`LanQrCard.tsx`), discovery table, and active transfers.
+- **`app/page.tsx`**: Unified responsive dashboard displaying system health, **LAN QR Share Card** (`LanQrCard.tsx`, auto-prioritizing physical Wi-Fi IPs via `NetworkInterfaceUtils`), discovery table, and active transfers.
 - **`app/discovery/page.tsx`**: Dedicated real-time radar (`RadarView.tsx`) and peer device manager.
 - **`app/transfer/page.tsx`**: Multi-file queue picker (`FileQueuePicker.tsx`) and point-to-point TCP transfer console.
 - **`app/received/page.tsx`**: Downloaded files browser (`ReceivedFilesList.tsx`) and storage info (`PathSettingCard.tsx`).
