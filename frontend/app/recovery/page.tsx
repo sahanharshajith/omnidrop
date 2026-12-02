@@ -52,7 +52,6 @@ export default function RecoveryPage() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Transfer Recovery & Resumption</h1>
-            <Badge variant="default" className="text-xs">Member 5 (Recovery)</Badge>
           </div>
           <p className="text-xs sm:text-sm text-slate-500">
             Resumes interrupted file transfers from saved byte offsets without retransmitting previously received chunks.

@@ -124,7 +124,6 @@ function TransferContent() {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Point-to-Point TCP Transfer</h1>
-            <Badge variant="default" className="text-xs">Members 2 & 3 (TCP)</Badge>
           </div>
           <p className="text-xs sm:text-sm text-slate-500">
             Streams binary files directly between sender and receiver using Java TCP sockets and 20-byte binary framing.
