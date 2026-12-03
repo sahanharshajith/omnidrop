@@ -123,6 +123,10 @@ public final class NetworkInterfaceUtils {
 
             for (NetworkInterface nif : Collections.list(interfaces)) {
                 if (nif.isLoopback() || !nif.isUp()) continue;
+                // Skip WSL/Hyper-V/VPN adapters: no other LAN device is there, and a copy sent
+                // there makes local peers flip between the virtual IP and the real Wi-Fi IP.
+                if (scoreInterface(nif.getName(), nif.getDisplayName(), null,
+                        nif.isVirtual() || nif.isPointToPoint()) < 0) continue;
 
                 for (InterfaceAddress ifAddr : nif.getInterfaceAddresses()) {
                     InetAddress broadcast = ifAddr.getBroadcast();
