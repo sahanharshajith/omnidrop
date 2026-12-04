@@ -16,9 +16,11 @@ export interface StorageInfo {
 
 const getBaseUrl = () => {
   if (typeof window !== "undefined") {
-    // When in browser, connect to host on port 8080 if not overridden
-    const host = window.location.hostname;
-    return process.env.NEXT_PUBLIC_BACKEND_URL || `http://${host}:8080`;
+    // Next dev server (port 3000) talks to the backend on 8080. The packaged app serves the UI
+    // from the backend itself, so use the page's own port (lets a 2nd instance run on 8081).
+    const { hostname, port } = window.location;
+    const backendPort = port && port !== "3000" ? port : "8080";
+    return process.env.NEXT_PUBLIC_BACKEND_URL || `http://${hostname}:${backendPort}`;
   }
   return process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
 };

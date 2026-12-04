@@ -33,7 +33,8 @@ class TransferWs {
     this.manuallyClosed = false;
 
     const host = window.location.hostname || "localhost";
-    const url = process.env.NEXT_PUBLIC_WS_URL || `ws://${host}:8080/ws/transfers`;
+    const port = window.location.port && window.location.port !== "3000" ? window.location.port : "8080";
+    const url = process.env.NEXT_PUBLIC_WS_URL || `ws://${host}:${port}/ws/transfers`;
 
     try {
       const ws = new WebSocket(url);
